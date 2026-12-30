@@ -13,10 +13,11 @@ echo "Waiting for PostgreSQL..."
 attempt=0
 until php -r '
   $dsn = sprintf(
-      "pgsql:host=%s;port=%s;dbname=%s",
+      "pgsql:host=%s;port=%s;dbname=%s;sslmode=%s",
       getenv("DB_HOST"),
       getenv("DB_PORT"),
       getenv("DB_DATABASE"),
+      getenv("DB_SSLMODE") ?: "prefer",
   );
   new PDO($dsn, getenv("DB_USERNAME"), getenv("DB_PASSWORD"));
 ' >/dev/null 2>&1; do
@@ -35,6 +36,10 @@ fi
 if [ ! -f .env ]; then
   cp .env.example .env
 fi
+
+# php artisan serve starts php -S without the container environment.
+# Requests then read .env, so runtime values must be written there first.
+php docker/sync-env.php
 
 if ! grep -q '^APP_KEY=base64:' .env; then
   php artisan key:generate --force --no-interaction
